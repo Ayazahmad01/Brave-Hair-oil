@@ -1,3 +1,7 @@
+<div align="center">
+  <img src="docs/project-cover.svg" alt="Brave Hair Oil project cover" width="100%">
+</div>
+
 # Brave Hair Oil | MERN Commerce Prototype
 
 A full-stack e-commerce prototype for an oil and shampoo product catalog, with authenticated ordering, a cash-on-delivery checkout flow, order history and downloadable PDF invoices. Intended for local development and demonstration, not production use.
