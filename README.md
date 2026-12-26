@@ -1,92 +1,63 @@
-# Brave Hair Oil — Full MERN E-commerce Site
+# Brave Hair Oil | MERN Commerce Prototype
 
-A complete starter project for your brand, built with MongoDB, Express, React (Vite), and Node.
+A full-stack e-commerce prototype for an oil and shampoo product catalog, with authenticated ordering, a cash-on-delivery checkout flow, order history and downloadable PDF invoices. Intended for local development and demonstration, not production use.
 
-## What's included
+## Architecture
 
-| Feature you asked for | Where it lives |
+```mermaid
+flowchart LR
+  UI[React and Vite storefront] --> API[Express REST API]
+  API --> DB[(MongoDB via Mongoose)]
+  API --> PDF[PDFKit invoices]
+  API -. optional order alerts .-> WA[WhatsApp Cloud API]
+```
+
+| Component | Implementation |
 |---|---|
-| Signup / Login connected to MongoDB | `backend/routes/authRoutes.js`, `frontend/src/pages/Login.jsx` & `Signup.jsx` |
-| Product page (oil + shampoo, 3 sizes each) | `frontend/src/pages/Home.jsx`, `backend/seed/seedProducts.js` |
-| Add to cart | `frontend/src/context/CartContext.jsx` |
-| Checkout form → saved to MongoDB | `frontend/src/pages/Checkout.jsx`, `backend/routes/orderRoutes.js` |
-| Download printable bill/invoice (PDF) | `backend/utils/generateInvoice.js` |
-| WhatsApp notification to you on new order | `backend/utils/sendWhatsApp.js` |
-| Delivery time + "others who ordered" feed | `frontend/src/pages/DeliveryTracker.jsx` |
-| Order history for each user | `frontend/src/pages/OrderHistory.jsx` |
-| Lucky spin wheel (cash / oil / shampoo / iPhone) | `frontend/src/pages/SpinWheel.jsx` |
+| Storefront | React, Vite, React Router, cart context |
+| API | Node.js, Express, JWT authentication, bcrypt password hashing |
+| Persistence | MongoDB, Mongoose user/product/order models |
+| Invoices | PDFKit; invoice ownership checked by the API |
+| Notifications | Optional WhatsApp order alerts; skipped if unconfigured |
 
-Prices are already set as you asked: Oil — Rs.500 / 800 / 1000, Shampoo — Rs.1000 / 2000 / 3000.
+## Project structure
 
----
+- `frontend/src/pages/`: catalog, authentication, cart, checkout, order history and UI prototypes for administration and tracking.
+- `backend/routes/`: authentication, product catalog and order endpoints.
+- `backend/models/`: MongoDB schemas.
+- `backend/utils/`: invoice and token generation, optional notification integration.
+- `backend/seed/`: sample product catalog seeder.
 
-## 1. What you need to create yourself first (free accounts)
+## Local development
 
-I can't create these *for* you — they need your own email/phone to register — but they're free and take about 15 minutes total.
+Use a supported Node.js LTS release, npm and an isolated local/development MongoDB database. **Complete a credential and repository hygiene review before using or publishing a checkout.** Use a clean checkout without committed credentials or bundled dependencies; never reuse or commit real tokens, database connection strings or signing secrets. Restrict database access to the required IP/network instead of allowing all addresses.
 
-1. **MongoDB Atlas** (your database): https://www.mongodb.com/cloud/atlas/register
-   - Create a free (M0) cluster → Database Access (create a user/password) → Network Access (allow 0.0.0.0/0 for now) → "Connect" → "Drivers" → copy the connection string.
-2. **WhatsApp Cloud API** (for order notifications to your phone): https://developers.facebook.com
-   - Create a Meta App → add the "WhatsApp" product → it gives you a **temporary access token**, a **test phone number ID**, and lets you add your own number as a verified tester recipient.
-   - This is enough to test. For permanent use later, WhatsApp requires business verification — for now the test setup works fine to send you order alerts.
-3. A code editor (VS Code) and Node.js installed (v18 or newer) — https://nodejs.org
+In the backend directory, create a fresh local `.env` from the example on a sanitized checkout. Set your own development `MONGO_URI` and random `JWT_SECRET`; optionally set `PORT` (default 5000) and `CLIENT_URL` (default `http://localhost:5173`). Keep WhatsApp credentials unset for local tests to prevent external messages.
 
----
-
-## 2. Backend setup
-
-```bash
+```sh
 cd backend
-cp .env.example .env
-# open .env and paste in your MONGO_URI, a random JWT_SECRET, and your WhatsApp details
-npm install
-npm run seed     # loads your Oil + Shampoo products into MongoDB
-npm run dev       # starts the API on http://localhost:5000
+npm ci
+npm run dev
 ```
 
-## 3. Frontend setup
+**Optional sample catalog:** `npm run seed` deletes all existing product records before inserting the demo catalog. Run it only against an empty or disposable development database, never a shared or live database.
 
-Open a **second terminal**:
+In a separate terminal:
 
-```bash
+```sh
 cd frontend
-cp .env.example .env
-npm install
-npm run dev       # starts the site on http://localhost:5173
+npm ci
+npm run dev
 ```
 
-Visit `http://localhost:5173` — sign up, browse products, add to cart, checkout, download your invoice, spin the wheel.
+Open `http://localhost:5173`. The frontend defaults to `http://localhost:5000/api`; set a local `VITE_API_URL` only if the development API uses a different address. Production-style frontend build: `npm run build`.
 
----
+## Verification checklist
 
-## 4. How each tricky feature works
+Use fictional test data in an isolated database: open the catalog, register and sign in, add an item, submit a test COD order, check the order history and download the invoice for that account. The backend exposes a root health response. These checks and the frontend build are documented from the code, not presented as executed or passing automated tests; no test script exists in the current package manifests.
 
-- **WhatsApp alert**: when an order is placed, the backend calls `notifyOwnerOnWhatsApp()`, which sends a message to *your* number (`OWNER_WHATSAPP_NUMBER` in `.env`) via Meta's API. If you haven't filled in the WhatsApp env vars yet, it just skips silently and logs a note — it won't break checkout.
-- **Invoice/bill**: generated live as a PDF using `pdfkit`, no third-party invoice service needed. Customers can download it right after ordering or anytime from "My Orders."
-- **"Other people who ordered"**: pulls the 10 most recent orders but only exposes city + item name — never names, phone numbers, or addresses, to protect customer privacy.
-- **Spin wheel**: pure front-end logic with weighted odds you can tune in `SpinWheel.jsx` (see the `PRIZES` array — change `weight` to make a prize more/less likely). Right now it limits each *browser* to one spin — good enough to launch, but see the improvement note below.
+## Known limitations
 
----
-
-## 5. Before you go live — a few honest notes
-
-- **Spin-wheel limit is per-browser, not per-account.** Someone could clear their browser data and spin again. If that matters to you, I can move the "has this user spun" flag into MongoDB on the User model — just ask.
-- **Order status** (Pending → Confirmed → Out for Delivery → Delivered) currently has to be updated manually in MongoDB Atlas (or I can build you a simple owner dashboard page to update it with one click — worth doing before launch).
-- **Hosting**: for a live site, a simple free/cheap combo is:
-  - Backend → Render.com or Railway.app
-  - Frontend → Vercel or Netlify
-  - Database → MongoDB Atlas (already free)
-  I can walk you through deployment step-by-step whenever you're ready.
-- **Payments**: right now this is Cash on Delivery style (order placed, you deliver, customer pays). If you later want online payment (JazzCash, Easypaisa, Stripe), that's a separate integration — let me know and I'll add it.
-
----
-
-## 6. My honest guidance for making this successful
-
-1. **Launch with COD only** — don't block your launch waiting on payment gateway approval. Pakistani customers are very comfortable with cash on delivery.
-2. **Get the owner dashboard next** — you'll want a simple private page to see new orders and mark them "Delivered" without opening MongoDB directly.
-3. **Real product photos** — replace the placeholder oil/shampoo icons with real bottle photos; it's the single biggest trust factor for a new brand.
-4. **Test WhatsApp end-to-end before launch day** — place a test order yourself and confirm the message actually reaches your phone.
-5. **Back up your MongoDB data** periodically once real orders start coming in (Atlas has automatic backups on paid tiers).
-
-I'm glad to help you with any of this next — the owner dashboard, deployment, payment integration, or fixing any bug you hit. Just tell me what's happening and paste the error if there is one.
+- Administration and delivery-tracking screens are prototypes; the backend does not provide complete administrative order/status management.
+- Online payment integration is not implemented. The promotional spin-wheel is an experimental front-end interaction, not a verified prize or redemption system.
+- Before production, review server-side order validation, authorization, secret handling, data minimization, rate limiting and deployment configuration. Do not use real customer information in demo testing.
