@@ -1,0 +1,13 @@
+# Local configuration and secrets
+.env
+.env.*
+!.env.example
+!.env.sample
+
+# Installed dependencies and local build outputs
+node_modules/
+dist/
+build/
+.vite/
+*.log
+.DS_Store
